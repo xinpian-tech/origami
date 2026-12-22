@@ -29,14 +29,16 @@ to match your project.
   outputs = { self, nixpkgs, origami, ... }: {
     packages.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.hello;
 
-    herculesCI = { primaryRepo, ... }: {
-      onPush.default.outputs.effects =
-        if (primaryRepo.branch or null) == "main" then {
-          publish = origami.lib.mkPublishClosuresEffect {
-            cache = "https://cache.example.org";
-            closures.hello-stable = self.packages.x86_64-linux.default;
-          };
-        } else { };
+    herculesCI = { primaryRepo, ... }: let
+      inherit (nixpkgs.lib) optionalAttrs;
+      inherit (origami.lib) mkPublishClosuresEffect;
+    in {
+      onPush.default.outputs.effects = optionalAttrs ((primaryRepo.branch or null) == "main") {
+        publish = mkPublishClosuresEffect {
+          cache = "https://cache.example.org";
+          closures.hello-stable = self.packages.x86_64-linux.default;
+        };
+      };
     };
   };
 }
